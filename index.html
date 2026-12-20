@@ -990,6 +990,7 @@
       function openInvitation() {
         if (hasOpened) return;
         hasOpened = true;
+        startMusic();
         if (overlay) overlay.classList.add("opening");
         setTimeout(function () {
           if (overlay) overlay.classList.add("is-open");
@@ -1172,20 +1173,25 @@
         if (musicLabel) musicLabel.textContent = playing ? "Pause Song" : "Play Lilabali";
       }
 
-      async function toggleMusic() {
+      async function startMusic() {
         if (!weddingSong) return;
         try {
-          if (weddingSong.paused) {
-            await weddingSong.play();
-            setMusicState(true);
-          } else {
-            weddingSong.pause();
-            setMusicState(false);
-          }
+          await weddingSong.play();
+          setMusicState(true);
         } catch (err) {
           setMusicState(false);
           if (musicLabel) musicLabel.textContent = "Song unavailable";
           showToast("Unable to start audio playback");
+        }
+      }
+
+      async function toggleMusic() {
+        if (!weddingSong) return;
+        if (weddingSong.paused) {
+          await startMusic();
+        } else {
+          weddingSong.pause();
+          setMusicState(false);
         }
       }
 
