@@ -1159,246 +1159,41 @@
       }
 
       /* ------------------------------------------------------------
-         5. Web Audio Festive Folk Melody inspired by "Lilabali"
-            (D Major / Bilawal scale: tanpura drone + bansuri/harmonium
-             lead + lively dhol/tabla pulse + festive folk plucks)
+         5. Wedding song playback
          ------------------------------------------------------------ */
+      var weddingSong = document.getElementById("wedding-song");
       var musicToggle = document.getElementById("musicToggle");
       var musicLabel = document.getElementById("musicLabel");
-      var audioCtx = null;
-      var masterGain = null;
-      var droneOscs = [];
-      var melodyTimer = null;
-      var arpTimer = null;
-      var beatTimer = null;
-      var isPlaying = false;
 
-      // Recognizable lilting "Lilabali Lilabali Bhoro Juboti Shoi Go" folk phrase in D Major (Bilawal)
-      var lilabaliMelody = [
-        // "Li-la-ba-li  li-la-ba-li"
-        { f: 440.00, d: 0.24 }, { f: 440.00, d: 0.24 }, { f: 493.88, d: 0.24 }, { f: 440.00, d: 0.42 },
-        { f: 392.00, d: 0.24 }, { f: 392.00, d: 0.24 }, { f: 440.00, d: 0.24 }, { f: 369.99, d: 0.42 },
-        // "Bho-ro ju-bo-ti  shoi go"
-        { f: 329.63, d: 0.24 }, { f: 369.99, d: 0.24 }, { f: 392.00, d: 0.24 }, { f: 440.00, d: 0.36 },
-        { f: 369.99, d: 0.24 }, { f: 329.63, d: 0.24 }, { f: 293.66, d: 0.60 },
-        // "Li-la-ba-li  li-la-ba-li" (bright lift)
-        { f: 587.33, d: 0.24 }, { f: 587.33, d: 0.24 }, { f: 554.37, d: 0.24 }, { f: 493.88, d: 0.42 },
-        { f: 440.00, d: 0.24 }, { f: 493.88, d: 0.24 }, { f: 440.00, d: 0.24 }, { f: 369.99, d: 0.42 },
-        // "Ki di-ye sha-jai-bo to-re"
-        { f: 392.00, d: 0.24 }, { f: 440.00, d: 0.24 }, { f: 493.88, d: 0.24 }, { f: 440.00, d: 0.36 },
-        { f: 369.99, d: 0.24 }, { f: 329.63, d: 0.24 }, { f: 293.66, d: 0.66 }
-      ];
-      // Bright dotara/santoor rhythmic pattern in D Major
-      var folkPluck = [293.66, 369.99, 440.00, 369.99, 329.63, 440.00, 392.00, 369.99];
-      var melodyIdx = 0;
-      var arpIdx = 0;
-      var beatIdx = 0;
-
-      function playLeadNote(freq, dur) {
-        if (!isPlaying || !audioCtx || !masterGain) return;
-        var now = audioCtx.currentTime;
-
-        // Bright bansuri core
-        var osc = audioCtx.createOscillator();
-        // Subtle harmonium reed harmonic
-        var reed = audioCtx.createOscillator();
-        var reedGain = audioCtx.createGain();
-        var filter = audioCtx.createBiquadFilter();
-        var g = audioCtx.createGain();
-
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now);
-
-        reed.type = "sawtooth";
-        reed.frequency.setValueAtTime(freq, now);
-        reedGain.gain.setValueAtTime(0.14, now);
-
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(1650, now);
-
-        g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.24, now + 0.035);
-        g.gain.setValueAtTime(0.18, now + Math.max(0.05, dur * 0.55));
-        g.gain.exponentialRampToValueAtTime(0.001, now + dur + 0.14);
-
-        osc.connect(filter);
-        reed.connect(reedGain);
-        reedGain.connect(filter);
-        filter.connect(g);
-        g.connect(masterGain);
-
-        osc.start(now);
-        reed.start(now);
-        osc.stop(now + dur + 0.18);
-        reed.stop(now + dur + 0.18);
-      }
-
-      function playFolkPluck(freq) {
-        if (!isPlaying || !audioCtx || !masterGain) return;
-        var now = audioCtx.currentTime;
-        var osc = audioCtx.createOscillator();
-        var g = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now);
-
-        g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.09, now + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
-        osc.connect(g);
-        g.connect(masterGain);
-        osc.start(now);
-        osc.stop(now + 0.28);
-      }
-
-      function playDholPulse(step) {
-        if (!isPlaying || !audioCtx || !masterGain) return;
-        var now = audioCtx.currentTime;
-        var pattern = step % 8;
-
-        // Lively 8-beat Bengali folk dhol/tabla groove
-        if (pattern === 0 || pattern === 3 || pattern === 6) {
-          // Bass dhol (dhin / dha)
-          var bass = audioCtx.createOscillator();
-          var bg = audioCtx.createGain();
-          bass.type = "sine";
-          bass.frequency.setValueAtTime(pattern === 0 ? 132 : 116, now);
-          bass.frequency.exponentialRampToValueAtTime(62, now + 0.14);
-          bg.gain.setValueAtTime(0.001, now);
-          bg.gain.linearRampToValueAtTime(pattern === 0 ? 0.22 : 0.15, now + 0.01);
-          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          bass.connect(bg);
-          bg.connect(masterGain);
-          bass.start(now);
-          bass.stop(now + 0.24);
-        } else if (pattern === 2 || pattern === 4 || pattern === 7) {
-          // Crisp dayan / treble slap (na / tin)
-          var slap = audioCtx.createOscillator();
-          var sg = audioCtx.createGain();
-          slap.type = "triangle";
-          slap.frequency.setValueAtTime(pattern === 4 ? 392 : 330, now);
-          slap.frequency.exponentialRampToValueAtTime(220, now + 0.06);
-          sg.gain.setValueAtTime(0.001, now);
-          sg.gain.linearRampToValueAtTime(0.09, now + 0.006);
-          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-          slap.connect(sg);
-          sg.connect(masterGain);
-          slap.start(now);
-          slap.stop(now + 0.11);
+      function setMusicState(playing) {
+        if (musicToggle) {
+          musicToggle.classList.toggle("playing", playing);
+          musicToggle.setAttribute("aria-pressed", String(playing));
         }
+        if (musicLabel) musicLabel.textContent = playing ? "Pause Song" : "Play Lilabali";
       }
 
-      function startMusic() {
+      async function toggleMusic() {
+        if (!weddingSong) return;
         try {
-          var AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) {
-            showToast("Audio not supported in this browser");
-            return;
+          if (weddingSong.paused) {
+            await weddingSong.play();
+            setMusicState(true);
+          } else {
+            weddingSong.pause();
+            setMusicState(false);
           }
-          if (!audioCtx) {
-            audioCtx = new AudioCtx();
-          }
-          if (audioCtx.state === "suspended") {
-            audioCtx.resume();
-          }
-
-          masterGain = audioCtx.createGain();
-          masterGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-          masterGain.gain.exponentialRampToValueAtTime(0.24, audioCtx.currentTime + 0.6);
-          masterGain.connect(audioCtx.destination);
-
-          // Warm tanpura drone in D (Sa - Pa - Sa)
-          var droneFreqs = [146.83, 220.00, 293.66];
-          droneOscs = droneFreqs.map(function (freq, idx) {
-            var osc = audioCtx.createOscillator();
-            var g = audioCtx.createGain();
-            osc.type = idx === 0 ? "triangle" : "sine";
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-            g.gain.setValueAtTime(idx === 0 ? 0.08 : 0.04, audioCtx.currentTime);
-            osc.connect(g);
-            g.connect(masterGain);
-            osc.start();
-            return osc;
-          });
-
-          isPlaying = true;
-          melodyIdx = 0;
-          arpIdx = 0;
-          beatIdx = 0;
-
-          function nextMelody() {
-            if (!isPlaying) return;
-            var item = lilabaliMelody[melodyIdx % lilabaliMelody.length];
-            melodyIdx++;
-            playLeadNote(item.f, item.d);
-            melodyTimer = setTimeout(nextMelody, item.d * 1000);
-          }
-
-          function nextArp() {
-            if (!isPlaying) return;
-            playFolkPluck(folkPluck[arpIdx % folkPluck.length]);
-            arpIdx++;
-            arpTimer = setTimeout(nextArp, 240);
-          }
-
-          function nextBeat() {
-            if (!isPlaying) return;
-            playDholPulse(beatIdx);
-            beatIdx++;
-            beatTimer = setTimeout(nextBeat, 240);
-          }
-
-          nextMelody();
-          nextArp();
-          nextBeat();
-
-          if (musicToggle) {
-            musicToggle.classList.add("playing");
-            musicToggle.setAttribute("aria-pressed", "true");
-          }
-          if (musicLabel) musicLabel.textContent = "Pause Music";
         } catch (err) {
+          setMusicState(false);
+          if (musicLabel) musicLabel.textContent = "Song unavailable";
           showToast("Unable to start audio playback");
         }
       }
 
-      function stopMusic() {
-        isPlaying = false;
-        clearTimeout(melodyTimer);
-        clearTimeout(arpTimer);
-        clearTimeout(beatTimer);
-        try {
-          if (masterGain && audioCtx) {
-            var now = audioCtx.currentTime;
-            masterGain.gain.cancelScheduledValues(now);
-            masterGain.gain.setValueAtTime(Math.max(masterGain.gain.value, 0.001), now);
-            masterGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-          }
-        } catch (e) {}
-        setTimeout(function () {
-          droneOscs.forEach(function (osc) {
-            try { osc.stop(); } catch (e) {}
-          });
-          droneOscs = [];
-        }, 400);
-        if (musicToggle) {
-          musicToggle.classList.remove("playing");
-          musicToggle.setAttribute("aria-pressed", "false");
-        }
-        if (musicLabel) musicLabel.textContent = "Play Lilabali";
-      }
-
-      if (musicToggle) {
-        musicToggle.addEventListener("click", function () {
-          if (isPlaying) {
-            stopMusic();
-          } else {
-            startMusic();
-          }
-        });
-      }
+      if (musicToggle) musicToggle.addEventListener("click", toggleMusic);
     });
   </script>
+  <audio id="wedding-song" src="./lilabali.mp3" loop preload="metadata"></audio>
 </body>
 </html>
 ```
